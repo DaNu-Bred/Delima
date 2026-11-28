@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,21 +12,46 @@
     <link rel="stylesheet" href="{% static 'delivery/css/main.css'%}">
 <body>
     <aside>
-        <img src="{% static "delivery/img/logo_full.png" %}" alt="logo", class="img-fluid">
+        <img src="{% static 'delivery/img/logo_full.png' %}" alt="logo" class="img-fluid">
         <h3>Навигация</h3>
+        {% if user.is_authenticated %}
+            <p class="small">
+                {{ user.get_full_name|default:user.username }}<br>
+                <span class="text-muted">{{ user.get_role_display }}</span>
+            </p>
+        {% endif %}
         <ul>
-            <a href="{% url "home" %}">
+            <a href="{% url 'home' %}">
                 <li><i class="bi bi-house-door-fill"></i> Главная</li>
             </a>
-            <a href="{% url "ch1" %}">
-                <li>Чето1</li>
-            </a>
-            <a href="{% url "ch2" %}">
-                <li>Чето2</li>
-            </a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}">
+                    <li><i class="bi bi-person-circle"></i> Личный кабинет</li>
+                </a>
+                <li>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-link p-0 text-decoration-none">
+                            <i class="bi bi-box-arrow-right"></i> Выйти
+                        </button>
+                    </form>
+                </li>
+            {% else %}
+                <a href="{% url 'login' %}">
+                    <li><i class="bi bi-box-arrow-in-right"></i> Войти</li>
+                </a>
+                <a href="{% url 'register' %}">
+                    <li><i class="bi bi-person-plus"></i> Регистрация</li>
+                </a>
+            {% endif %}
         </ul>
     </aside>
     <main>
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
         {% block body %}
 
         {% endblock %}
