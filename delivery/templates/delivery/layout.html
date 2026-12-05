@@ -33,16 +33,27 @@
                  <a href="{% url 'client_home' %}">
                 <li><i class="bi bi-list-check"></i> Мои заявки</li>
                  </a>
-    <a href="{% url 'order_create' %}">
-        <li><i class="bi bi-plus-circle"></i> Новая заявка</li>
-    </a>
-{% endif %}
+            <a href="{% url 'order_create' %}">
+             <li><i class="bi bi-plus-circle"></i> Новая заявка</li>
+            </a>
+                {% endif %}
 {% if user.role == 'courier' %}
     <a href="{% url 'courier_home' %}">
         <li><i class="bi bi-box-seam"></i> Свободные заявки</li>
     </a>
     <a href="{% url 'courier_history' %}">
         <li><i class="bi bi-clock-history"></i> История</li>
+    </a>
+{% endif %}
+{% if user.role == 'company' %}
+    <a href="{% url 'company_couriers' %}">
+        <li><i class="bi bi-people"></i> Курьеры</li>
+    </a>
+    <a href="{% url 'company_orders' %}">
+        <li><i class="bi bi-box-seam"></i> Заявки</li>
+    </a>
+    <a href="{% url 'company_profile' %}">
+        <li><i class="bi bi-building"></i> Профиль</li>
     </a>
 {% endif %}
 

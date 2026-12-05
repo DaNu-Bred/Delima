@@ -67,6 +67,7 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
             )
         return user
 
+
 class OrderForm(BootstrapMixin, forms.ModelForm):
     desired_at = forms.DateTimeField(
         label="Желаемые дата и время",
@@ -100,3 +101,64 @@ class OrderForm(BootstrapMixin, forms.ModelForm):
                     f'а максимум, который может увезти наш транспорт, это {max_capacity} кг.'
                 )
         return cleaned
+
+
+class CompanyProfileForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = CompanyProfile
+        fields = ('name', 'phone', 'address', 'description')
+        widgets = {'description': forms.Textarea(attrs={'rows': 3})}
+
+
+class CourierCreateForm(BootstrapMixin, UserCreationForm):
+    """Компания создаёт аккаунт курьера: пользователь + профиль курьера."""
+    transport = forms.ModelChoiceField(label="Транспорт", queryset=Transport.objects.all())
+    phone = forms.CharField(label="Телефон", max_length=30, required=False)
+
+    field_order = ['username', 'first_name', 'last_name', 'email', 'transport', 'phone',
+                   'password1', 'password2']
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('username', 'first_name', 'last_name', 'email')
+
+    @transaction.atomic
+    def save(self, company, commit=True):
+        user = super().save(commit=False)
+        user.role = User.Role.COURIER
+        user.save()
+        return CourierProfile.objects.create(
+            user=user,
+            company=company,
+            transport=self.cleaned_data['transport'],
+            phone=self.cleaned_data['phone'],
+        )
+
+
+class CourierEditForm(BootstrapMixin, forms.ModelForm):
+    first_name = forms.CharField(label="Имя", max_length=150, required=False)
+    last_name = forms.CharField(label="Фамилия", max_length=150, required=False)
+    email = forms.EmailField(label="Email", required=False)
+
+    field_order = ['first_name', 'last_name', 'email', 'transport', 'phone']
+
+    class Meta:
+        model = CourierProfile
+        fields = ('transport', 'phone')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        user = self.instance.user
+        self.fields['first_name'].initial = user.first_name
+        self.fields['last_name'].initial = user.last_name
+        self.fields['email'].initial = user.email
+
+    @transaction.atomic
+    def save(self, commit=True):
+        profile = super().save(commit=commit)
+        user = profile.user
+        user.first_name = self.cleaned_data['first_name']
+        user.last_name = self.cleaned_data['last_name']
+        user.email = self.cleaned_data['email']
+        user.save()
+        return profile

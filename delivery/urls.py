@@ -30,4 +30,14 @@ urlpatterns = [
 
     # компания
     path('company/', views.company_home, name='company_home'),
+    path('company/profile/', views.company_profile, name='company_profile'),
+    path('company/couriers/', views.company_couriers, name='company_couriers'),
+    path('company/couriers/new/', views.company_courier_create, name='company_courier_create'),
+    path('company/couriers/<int:pk>/edit/', views.company_courier_edit,
+         name='company_courier_edit'),
+    path('company/couriers/<int:pk>/delete/', views.company_courier_delete,
+         name='company_courier_delete'),
+    path('company/orders/', views.company_orders, name='company_orders'),
+    path('company/orders/<int:pk>/assign/', views.company_order_assign,
+         name='company_order_assign'),
 ]

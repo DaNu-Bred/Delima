@@ -1,0 +1,50 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid">
+    <h2 class="mb-1">{{ company.name }}</h2>
+    <p class="text-muted">
+        {{ company.address|default:"адрес не указан" }} · {{ company.phone|default:"телефон не указан" }}
+    </p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Выполнено заказов</div>
+                <div class="fs-2">{{ stats.delivered }}</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Активные заявки</div>
+                <div class="fs-2">{{ stats.active }}</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Средний рейтинг курьеров</div>
+                <div class="fs-2">
+                    {% if stats.avg_rating %}{{ stats.avg_rating|floatformat:1 }} / 5{% else %}—{% endif %}
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Выручка</div>
+                <div class="fs-2">{{ stats.revenue|floatformat:2 }} руб.</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'company_couriers' %}" class="btn btn-primary">
+            <i class="bi bi-people"></i> Курьеры ({{ stats.couriers }})
+        </a>
+        <a href="{% url 'company_orders' %}" class="btn btn-outline-primary">
+            <i class="bi bi-box-seam"></i> Заявки (свободных: {{ stats.new_orders }})
+        </a>
+        <a href="{% url 'company_profile' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-building"></i> Профиль компании
+        </a>
+    </div>
+</div>
+{% endblock %}

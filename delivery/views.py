@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.db.models import F, Q
+from django.db.models import Avg, Count, F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import OrderForm, RegistrationForm
-from .models import CourierProfile, Order, Product, User
+from .forms import (CompanyProfileForm, CourierCreateForm, CourierEditForm, OrderForm,
+                    RegistrationForm)
+from .models import CompanyProfile, CourierProfile, Order, Product, Review, Transport, User
 from .permissions import role_required
 
 
@@ -189,8 +190,168 @@ def courier_toggle_available(request):
     return redirect('courier_home')
 
 
-# ---------- компания (пока заглушка) ----------
+# ---------- компания ----------
+
+def get_company(request):
+    """Профиль компании текущего пользователя (или 404, если профиля нет)."""
+    return get_object_or_404(CompanyProfile, user=request.user)
+
 
 @role_required(User.Role.COMPANY)
 def company_home(request):
-    return render(request, 'delivery/dashboard.html', {'title': 'Кабинет компании'})
+    company = get_company(request)
+    company_orders = Order.objects.filter(courier__company=company)
+    delivered = company_orders.filter(status=Order.Status.DELIVERED)
+    stats = {
+        'couriers': company.couriers.count(),
+        'delivered': delivered.count(),
+        'active': company_orders.filter(
+            status__in=[Order.Status.ACCEPTED, Order.Status.IN_TRANSIT]).count(),
+        'revenue': delivered.aggregate(total=Sum('price'))['total'] or 0,
+        'avg_rating': Review.objects.filter(
+            order__courier__company=company).aggregate(avg=Avg('rating'))['avg'],
+        'new_orders': Order.objects.filter(status=Order.Status.NEW).count(),
+    }
+    return render(request, 'delivery/company_home.html', {'company': company, 'stats': stats})
+
+
+@role_required(User.Role.COMPANY)
+def company_profile(request):
+    company = get_company(request)
+    if request.method == 'POST':
+        form = CompanyProfileForm(request.POST, instance=company)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Профиль компании сохранён.')
+            return redirect('company_home')
+    else:
+        form = CompanyProfileForm(instance=company)
+    return render(request, 'delivery/company_profile.html', {'form': form})
+
+
+@role_required(User.Role.COMPANY)
+def company_couriers(request):
+    from .models import Transport  # нужен для списка фильтра
+
+    company = get_company(request)
+    active_statuses = [Order.Status.ACCEPTED, Order.Status.IN_TRANSIT]
+    couriers = (company.couriers.select_related('user', 'transport')
+                .annotate(
+                    completed=Count('orders', filter=Q(orders__status=Order.Status.DELIVERED)),
+                    active_count=Count('orders', filter=Q(orders__status__in=active_statuses)),
+                    avg_rating=Avg('orders__review__rating'))
+                .order_by('user__username'))
+
+    transport_id = request.GET.get('transport', '')
+    if transport_id.isdigit():
+        couriers = couriers.filter(transport_id=transport_id)
+
+    status = request.GET.get('status', '')
+    if status == 'available':
+        couriers = couriers.filter(is_available=True, active_count=0)
+    elif status == 'busy':
+        couriers = couriers.filter(active_count__gt=0)
+    elif status == 'inactive':
+        couriers = couriers.filter(is_available=False)
+
+    return render(request, 'delivery/company_couriers.html', {
+        'couriers': couriers,
+        'transports': Transport.objects.all(),
+        'status_choices': [('available', 'Доступен'), ('busy', 'Занят'),
+                           ('inactive', 'Неактивен')],
+        'current_transport': transport_id,
+        'current_status': status,
+    })
+
+
+@role_required(User.Role.COMPANY)
+def company_courier_create(request):
+    company = get_company(request)
+    if request.method == 'POST':
+        form = CourierCreateForm(request.POST)
+        if form.is_valid():
+            form.save(company)
+            messages.success(request, 'Курьер добавлен.')
+            return redirect('company_couriers')
+    else:
+        form = CourierCreateForm()
+    return render(request, 'delivery/company_courier_form.html', {
+        'form': form, 'title': 'Новый курьер', 'submit_label': 'Добавить'})
+
+
+@role_required(User.Role.COMPANY)
+def company_courier_edit(request, pk):
+    company = get_company(request)
+    courier = get_object_or_404(company.couriers.select_related('user'), pk=pk)
+    if request.method == 'POST':
+        form = CourierEditForm(request.POST, instance=courier)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Данные курьера сохранены.')
+            return redirect('company_couriers')
+    else:
+        form = CourierEditForm(instance=courier)
+    return render(request, 'delivery/company_courier_form.html', {
+        'form': form, 'title': 'Редактирование курьера', 'submit_label': 'Сохранить'})
+
+
+@role_required(User.Role.COMPANY)
+@require_POST
+def company_courier_delete(request, pk):
+    company = get_company(request)
+    courier = get_object_or_404(company.couriers.select_related('user'), pk=pk)
+    if courier.is_busy:
+        messages.error(request, 'Нельзя удалить курьера, у которого есть активная заявка.')
+    else:
+        courier.user.delete()
+        messages.success(request, 'Курьер удалён.')
+    return redirect('company_couriers')
+
+
+@role_required(User.Role.COMPANY)
+def company_orders(request):
+    company = get_company(request)
+    orders = (Order.objects.filter(courier__company=company)
+              .select_related('product', 'client', 'courier__user'))
+
+    status = request.GET.get('status', '')
+    if status in Order.Status.values:
+        orders = orders.filter(status=status)
+    courier_id = request.GET.get('courier', '')
+    if courier_id.isdigit():
+        orders = orders.filter(courier_id=courier_id)
+
+    new_orders = (Order.objects.filter(status=Order.Status.NEW)
+                  .select_related('product', 'client').order_by('created_at'))
+    statuses = [(Order.Status.ACCEPTED.value, 'Принята'),
+                (Order.Status.IN_TRANSIT.value, 'В пути'),
+                (Order.Status.DELIVERED.value, 'Доставлена')]
+
+    return render(request, 'delivery/company_orders.html', {
+        'orders': orders,
+        'new_orders': new_orders,
+        'couriers': company.couriers.select_related('user', 'transport'),
+        'available_couriers': company.couriers.filter(is_available=True)
+                                      .select_related('user', 'transport'),
+        'statuses': statuses,
+        'current_status': status,
+        'current_courier': courier_id,
+    })
+
+
+@role_required(User.Role.COMPANY)
+@require_POST
+def company_order_assign(request, pk):
+    company = get_company(request)
+    order = get_object_or_404(Order, pk=pk)
+    courier_id = request.POST.get('courier', '')
+    courier = company.couriers.filter(pk=courier_id).first() if courier_id.isdigit() else None
+    if courier is None:
+        messages.error(request, 'Выберите курьера из списка.')
+        return redirect('company_orders')
+    try:
+        order.accept(courier)
+        messages.success(request, f'Заявка №{order.pk} назначена курьеру {courier}.')
+    except ValueError as error:
+        messages.error(request, str(error))
+    return redirect('company_orders')

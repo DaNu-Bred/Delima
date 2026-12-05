@@ -1,0 +1,12 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid" style="max-width: 560px;">
+    <h2 class="mb-4">{{ title }}</h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include 'delivery/_form_fields.html' %}
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+        <a href="{% url 'company_couriers' %}" class="btn btn-outline-secondary">Отмена</a>
+    </form>
+</div>
+{% endblock %}

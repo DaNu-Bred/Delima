@@ -1,0 +1,91 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid">
+    <h2 class="mb-3">Заявки</h2>
+
+    <h4>Свободные заявки</h4>
+    <p class="text-muted">Назначьте исполнителя из своих курьеров.</p>
+    <table class="table table-hover align-middle mb-5">
+        <thead>
+            <tr><th>№</th><th>Продукт</th><th>Вес</th><th>Куда</th><th>Назначить курьера</th></tr>
+        </thead>
+        <tbody>
+            {% for order in new_orders %}
+                <tr>
+                    <td>№{{ order.pk }}</td>
+                    <td>{{ order.product }} × {{ order.quantity }}</td>
+                    <td>{{ order.total_weight }} кг</td>
+                    <td>{{ order.delivery_address }}</td>
+                    <td>
+                        {% if available_couriers %}
+                            <form method="post" action="{% url 'company_order_assign' order.pk %}"
+                                  class="d-flex gap-2">
+                                {% csrf_token %}
+                                <select name="courier" class="form-select form-select-sm">
+                                    {% for courier in available_couriers %}
+                                        <option value="{{ courier.pk }}">
+                                            {{ courier.user.get_full_name|default:courier.user.username }}
+                                            ({{ courier.transport }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">Назначить</button>
+                            </form>
+                        {% else %}
+                            <span class="text-muted">Нет доступных курьеров</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted">Свободных заявок нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h4>Заявки наших курьеров</h4>
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">Любой статус</option>
+                {% for value, label in statuses %}
+                    <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="courier" class="form-select">
+                <option value="">Любой курьер</option>
+                {% for courier in couriers %}
+                    <option value="{{ courier.pk }}" {% if courier.pk|stringformat:"s" == current_courier %}selected{% endif %}>
+                        {{ courier.user.get_full_name|default:courier.user.username }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Применить</button>
+            <a href="{% url 'company_orders' %}" class="btn btn-outline-secondary">Сбросить</a>
+        </div>
+    </form>
+
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>№</th><th>Продукт</th><th>Клиент</th><th>Курьер</th><th>Статус</th><th>Стоимость</th></tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+                <tr>
+                    <td>№{{ order.pk }}</td>
+                    <td>{{ order.product }} × {{ order.quantity }}</td>
+                    <td>{{ order.client.get_full_name|default:order.client.username }}</td>
+                    <td>{{ order.courier }}</td>
+                    <td>{% include 'delivery/_status_badge.html' %}</td>
+                    <td>{{ order.price }} руб.</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted">Заявок нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
