@@ -1,0 +1,55 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid" style="max-width: 760px;">
+    <h2 class="mb-3">Заявка №{{ order.pk }} {% include 'delivery/_status_badge.html' %}</h2>
+
+    <dl class="row">
+        <dt class="col-sm-4">Продукт</dt>
+        <dd class="col-sm-8">{{ order.product }} × {{ order.quantity }}</dd>
+
+        <dt class="col-sm-4">Общий вес</dt>
+        <dd class="col-sm-8">{{ order.total_weight }} кг</dd>
+
+        <dt class="col-sm-4">Адрес забора</dt>
+        <dd class="col-sm-8">{{ order.pickup_address }}</dd>
+
+        <dt class="col-sm-4">Адрес доставки</dt>
+        <dd class="col-sm-8">{{ order.delivery_address }}</dd>
+
+        <dt class="col-sm-4">Желаемое время</dt>
+        <dd class="col-sm-8">{{ order.desired_at|date:"d.m.Y H:i"|default:"не указано" }}</dd>
+
+        <dt class="col-sm-4">Комментарий клиента</dt>
+        <dd class="col-sm-8">{{ order.comment|default:"—" }}</dd>
+
+        <dt class="col-sm-4">Клиент</dt>
+        <dd class="col-sm-8">{{ order.client.get_full_name|default:order.client.username }}</dd>
+
+        <dt class="col-sm-4">Оплата</dt>
+        <dd class="col-sm-8">{{ order.price }} руб.</dd>
+    </dl>
+
+    <a href="{% url 'courier_home' %}" class="btn btn-outline-secondary">Назад</a>
+
+    {% if order.status == 'new' %}
+        {% if can_accept %}
+            <form method="post" action="{% url 'courier_order_action' order.pk 'accept' %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Принять заявку</button>
+            </form>
+        {% else %}
+            <span class="text-muted ms-2">Принять нельзя: вы недоступны или у вас уже есть активная заявка.</span>
+        {% endif %}
+    {% elif order.status == 'accepted' %}
+        <form method="post" action="{% url 'courier_order_action' order.pk 'start' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-warning">Забрал, выезжаю</button>
+        </form>
+    {% elif order.status == 'in_transit' %}
+        <form method="post" action="{% url 'courier_order_action' order.pk 'deliver' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">Доставлено</button>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

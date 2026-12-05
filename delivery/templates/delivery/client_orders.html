@@ -1,0 +1,49 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Мои заявки</h2>
+        <a href="{% url 'order_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Новая заявка
+        </a>
+    </div>
+
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <a href="{% url 'client_home' %}"
+           class="btn btn-sm {% if not current_status %}btn-primary{% else %}btn-outline-primary{% endif %}">Все</a>
+        {% for value, label in statuses %}
+            <a href="?status={{ value }}"
+               class="btn btn-sm {% if current_status == value %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Продукт</th>
+                <th>Кол-во</th>
+                <th>Статус</th>
+                <th>Курьер</th>
+                <th>Стоимость</th>
+                <th>Создана</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+                <tr>
+                    <td><a href="{% url 'order_detail' order.pk %}">№{{ order.pk }}</a></td>
+                    <td>{{ order.product }}</td>
+                    <td>{{ order.quantity }}</td>
+                    <td>{% include 'delivery/_status_badge.html' %}</td>
+                    <td>{{ order.courier|default:"не назначен" }}</td>
+                    <td>{{ order.price }} руб.</td>
+                    <td>{{ order.created_at|date:"d.m.Y H:i" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted">Заявок пока нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

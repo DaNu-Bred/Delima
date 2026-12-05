@@ -1,0 +1,45 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container" style="max-width: 700px;">
+    <h2 class="mb-3">Заявка №{{ order.pk }} {% include 'delivery/_status_badge.html' %}</h2>
+
+    <dl class="row">
+        <dt class="col-sm-4">Продукт</dt>
+        <dd class="col-sm-8">{{ order.product }} × {{ order.quantity }}</dd>
+
+        <dt class="col-sm-4">Общий вес</dt>
+        <dd class="col-sm-8">{{ order.total_weight }} кг</dd>
+
+        <dt class="col-sm-4">Адрес забора</dt>
+        <dd class="col-sm-8">{{ order.pickup_address }}</dd>
+
+        <dt class="col-sm-4">Адрес доставки</dt>
+        <dd class="col-sm-8">{{ order.delivery_address }}</dd>
+
+        <dt class="col-sm-4">Желаемое время</dt>
+        <dd class="col-sm-8">{{ order.desired_at|date:"d.m.Y H:i"|default:"не указано" }}</dd>
+
+        <dt class="col-sm-4">Комментарий</dt>
+        <dd class="col-sm-8">{{ order.comment|default:"—" }}</dd>
+
+        <dt class="col-sm-4">Курьер</dt>
+        <dd class="col-sm-8">{{ order.courier|default:"ещё не назначен" }}</dd>
+
+        <dt class="col-sm-4">Стоимость</dt>
+        <dd class="col-sm-8">{{ order.price }} руб.</dd>
+
+        <dt class="col-sm-4">Создана</dt>
+        <dd class="col-sm-8">{{ order.created_at|date:"d.m.Y H:i" }}</dd>
+    </dl>
+
+    <a href="{% url 'client_home' %}" class="btn btn-outline-secondary">К списку</a>
+
+    {% if order.status == 'new' %}
+        <form method="post" action="{% url 'order_cancel' order.pk %}" class="d-inline"
+              onsubmit="return confirm('Отменить заявку?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Отменить заявку</button>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,16 +1,26 @@
 body {
- background: #2c2c2c;
+    background: #2c2c2c;
+    display: flex;
+    min-height: 100vh;
 }
 
 aside {
-    float: left;
+    flex: 0 0 20%;
     background: #181818;
-    width: 20%;
     height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
     padding: 2.5%;
     color: #fff;
     border-right: 7px solid #f68e2d;
     border-left: 7px solid #f68e2d;
+}
+
+main {
+    flex: 1;
+    min-width: 0;
+    padding: 2rem 2.5rem;
 }
 
 aside h3 {
@@ -22,24 +32,23 @@ aside ul {
     list-style: none;
 }
 
-aside ul li{
+aside ul li {
     color: #fff;
     display: block;
     margin-top: 15px;
     transition: all 0.3s ease;
 }
 
-aside ul a{
+aside ul a {
     text-decoration: none;
 }
 
-aside ul li:hover, aside ul a:hover{
+aside ul li:hover, aside ul a:hover {
     color: #f68e2d;
     transform: scale(1.1);
 }
 
-body h1{
-    color:#fff;
+body h1 {
+    color: #fff;
     text-align: center;
-    
 }

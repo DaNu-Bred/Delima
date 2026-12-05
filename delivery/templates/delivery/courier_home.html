@@ -1,0 +1,73 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Кабинет курьера</h2>
+            <p class="text-muted mb-0">
+                Транспорт: {{ courier.transport }} (до {{ courier.transport.capacity }} кг) ·
+                Рейтинг: {{ courier.rating|default:"пока нет оценок" }}
+                {% if courier.company %}· Компания: {{ courier.company }}{% endif %}
+            </p>
+        </div>
+        <form method="post" action="{% url 'courier_toggle_available' %}">
+            {% csrf_token %}
+            {% if courier.is_available %}
+                <button class="btn btn-success" type="submit">
+                    <i class="bi bi-toggle-on"></i> Я доступен
+                </button>
+            {% else %}
+                <button class="btn btn-outline-secondary" type="submit">
+                    <i class="bi bi-toggle-off"></i> Я недоступен
+                </button>
+            {% endif %}
+        </form>
+    </div>
+
+    <h4>Мои активные заявки</h4>
+    <table class="table table-hover align-middle mb-5">
+        <thead>
+            <tr><th>№</th><th>Продукт</th><th>Откуда</th><th>Куда</th><th>Статус</th></tr>
+        </thead>
+        <tbody>
+            {% for order in active_orders %}
+                <tr>
+                    <td><a href="{% url 'courier_order_detail' order.pk %}">№{{ order.pk }}</a></td>
+                    <td>{{ order.product }} × {{ order.quantity }}</td>
+                    <td>{{ order.pickup_address }}</td>
+                    <td>{{ order.delivery_address }}</td>
+                    <td>{% include 'delivery/_status_badge.html' %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted">Активных заявок нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h4>Свободные заявки</h4>
+    {% if not courier.is_available %}
+        <div class="alert alert-warning">Вы недоступны, поэтому принять заявку нельзя.</div>
+    {% endif %}
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>№</th><th>Продукт</th><th>Вес</th><th>Откуда</th><th>Куда</th><th>Оплата</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for order in available_orders %}
+                <tr>
+                    <td>№{{ order.pk }}</td>
+                    <td>{{ order.product }} × {{ order.quantity }}</td>
+                    <td>{{ order.total_weight }} кг</td>
+                    <td>{{ order.pickup_address }}</td>
+                    <td>{{ order.delivery_address }}</td>
+                    <td>{{ order.price }} руб.</td>
+                    <td><a class="btn btn-sm btn-outline-primary"
+                           href="{% url 'courier_order_detail' order.pk %}">Подробнее</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted">Подходящих свободных заявок нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container" style="max-width: 600px;">
+    <h2 class="mb-4">Новая заявка</h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include 'delivery/_form_fields.html' %}
+        <button type="submit" class="btn btn-primary">Создать заявку</button>
+        <a href="{% url 'client_home' %}" class="btn btn-outline-secondary">Отмена</a>
+    </form>
+</div>
+{% endblock %}

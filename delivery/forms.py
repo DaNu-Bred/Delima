@@ -1,8 +1,10 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.db import transaction
+from django.db.models import Max
+from django.utils import timezone
 
-from .models import CompanyProfile, CourierProfile, Transport, User
+from .models import CompanyProfile, CourierProfile, Order, Transport, User
 
 
 class BootstrapMixin:
@@ -64,3 +66,37 @@ class RegistrationForm(BootstrapMixin, UserCreationForm):
                 phone=self.cleaned_data['phone'],
             )
         return user
+
+class OrderForm(BootstrapMixin, forms.ModelForm):
+    desired_at = forms.DateTimeField(
+        label="Желаемые дата и время",
+        required=False,
+        widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+        input_formats=['%Y-%m-%dT%H:%M'],
+    )
+
+    class Meta:
+        model = Order
+        fields = ('product', 'quantity', 'pickup_address', 'delivery_address',
+                  'desired_at', 'comment')
+        widgets = {'comment': forms.Textarea(attrs={'rows': 3})}
+
+    def clean_desired_at(self):
+        value = self.cleaned_data.get('desired_at')
+        if value and value < timezone.now():
+            raise forms.ValidationError('Желаемое время не может быть в прошлом.')
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        product = cleaned.get('product')
+        quantity = cleaned.get('quantity')
+        if product and quantity:
+            max_capacity = Transport.objects.aggregate(m=Max('capacity'))['m']
+            total = product.weight * quantity
+            if max_capacity is not None and total > max_capacity:
+                raise forms.ValidationError(
+                    f'Слишком тяжёлый груз: {round(total, 2)} кг, '
+                    f'а максимум, который может увезти наш транспорт, это {max_capacity} кг.'
+                )
+        return cleaned

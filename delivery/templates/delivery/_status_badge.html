@@ -1,0 +1,11 @@
+{% if order.status == 'new' %}
+    <span class="badge text-bg-primary">{{ order.get_status_display }}</span>
+{% elif order.status == 'accepted' %}
+    <span class="badge text-bg-info">{{ order.get_status_display }}</span>
+{% elif order.status == 'in_transit' %}
+    <span class="badge text-bg-warning">{{ order.get_status_display }}</span>
+{% elif order.status == 'delivered' %}
+    <span class="badge text-bg-success">{{ order.get_status_display }}</span>
+{% else %}
+    <span class="badge text-bg-secondary">{{ order.get_status_display }}</span>
+{% endif %}

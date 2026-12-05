@@ -1,0 +1,34 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid">
+    <h2 class="mb-1">История доставок</h2>
+    <p class="text-muted">
+        Выполнено заявок: {{ orders|length }} ·
+        Средний рейтинг: {{ courier.rating|default:"пока нет оценок" }}
+    </p>
+
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>№</th><th>Продукт</th><th>Куда</th><th>Заработано</th><th>Оценка клиента</th><th>Отзыв</th></tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+                <tr>
+                    <td><a href="{% url 'courier_order_detail' order.pk %}">№{{ order.pk }}</a></td>
+                    <td>{{ order.product }} × {{ order.quantity }}</td>
+                    <td>{{ order.delivery_address }}</td>
+                    <td>{{ order.price }} руб.</td>
+                    <td>
+                        {% if order.review %}
+                            <i class="bi bi-star-fill text-warning"></i> {{ order.review.rating }}/5
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{% if order.review %}{{ order.review.text|default:"—" }}{% else %}—{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted">Завершённых доставок пока нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

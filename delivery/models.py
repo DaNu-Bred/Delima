@@ -138,6 +138,8 @@ class Order(models.Model):
             raise ValueError("Заявку уже нельзя принять.")
         if not courier.is_available:
             raise ValueError("Курьер сейчас недоступен.")
+        if courier.is_busy:
+            raise ValueError("Сначала завершите текущую заявку.")
         if courier.transport.capacity < self.total_weight:
             raise ValueError("Груз слишком тяжёлый для транспорта курьера.")
         self.courier = courier

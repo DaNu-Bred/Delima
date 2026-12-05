@@ -28,6 +28,24 @@
                 <a href="{% url 'dashboard' %}">
                     <li><i class="bi bi-person-circle"></i> Личный кабинет</li>
                 </a>
+
+                {% if user.role == 'client' %}
+                 <a href="{% url 'client_home' %}">
+                <li><i class="bi bi-list-check"></i> Мои заявки</li>
+                 </a>
+    <a href="{% url 'order_create' %}">
+        <li><i class="bi bi-plus-circle"></i> Новая заявка</li>
+    </a>
+{% endif %}
+{% if user.role == 'courier' %}
+    <a href="{% url 'courier_home' %}">
+        <li><i class="bi bi-box-seam"></i> Свободные заявки</li>
+    </a>
+    <a href="{% url 'courier_history' %}">
+        <li><i class="bi bi-clock-history"></i> История</li>
+    </a>
+{% endif %}
+
                 <li>
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
