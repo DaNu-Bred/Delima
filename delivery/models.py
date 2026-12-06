@@ -132,7 +132,7 @@ class Order(models.Model):
             self.price = self.calculate_price()
         super().save(*args, **kwargs)
 
-    # --- логика смены статусов ---
+    # логика смены статусов 
     def accept(self, courier):
         if self.status != self.Status.NEW:
             raise ValueError("Заявку уже нельзя принять.")

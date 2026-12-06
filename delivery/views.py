@@ -33,7 +33,7 @@ def register(request):
 
 @login_required
 def dashboard(request):
-    """Перенаправляет пользователя в кабинет, соответствующий его роли."""
+    # Перенаправляет пользователя в кабинет, соответствующий его роли.
     user = request.user
     if user.is_superuser:
         return redirect('admin:index')
@@ -44,7 +44,7 @@ def dashboard(request):
     return redirect('company_home')
 
 
-# ---------- клиент ----------
+# клиент 
 
 @role_required(User.Role.CLIENT)
 def client_home(request):
@@ -133,7 +133,7 @@ def order_review(request, pk):
     return render(request, 'delivery/review_form.html', {'form': form, 'order': order})
 
 
-# ---------- курьер ----------
+# курьер 
 
 def get_courier(request):
     """Профиль курьера текущего пользователя (или 404, если профиля нет)."""
@@ -231,7 +231,7 @@ def courier_toggle_available(request):
     return redirect('courier_home')
 
 
-# ---------- компания ----------
+# компания 
 
 def get_company(request):
     """Профиль компании текущего пользователя (или 404, если профиля нет)."""

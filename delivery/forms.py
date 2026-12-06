@@ -8,7 +8,7 @@ from .models import CompanyProfile, CourierProfile, Order, Review, Transport, Us
 
 
 class BootstrapMixin:
-    """Добавляет Bootstrap-классы всем полям формы."""
+    
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

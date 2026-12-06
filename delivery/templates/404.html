@@ -1,0 +1,8 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid text-center py-5">
+    <h1 class="display-3">404</h1>
+    <p class="fs-5">Такой страницы не существует или она вам недоступна.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">На главную</a>
+</div>
+{% endblock %}
