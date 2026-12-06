@@ -1,0 +1,16 @@
+{% extends 'delivery/layout.html' %}
+{% block body %}
+<div class="container-fluid" style="max-width: 560px;">
+    <h2 class="mb-3">Оценка курьера</h2>
+    <p class="text-muted">
+        Заявка №{{ order.pk }}: {{ order.product }} × {{ order.quantity }}.
+        Курьер: {{ order.courier }}.
+    </p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include 'delivery/_form_fields.html' %}
+        <button type="submit" class="btn btn-primary">Отправить оценку</button>
+        <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline-secondary">Отмена</a>
+    </form>
+</div>
+{% endblock %}

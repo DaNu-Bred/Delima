@@ -4,7 +4,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from .models import CompanyProfile, CourierProfile, Order, Transport, User
+from .models import CompanyProfile, CourierProfile, Order, Review, Transport, User
 
 
 class BootstrapMixin:
@@ -162,3 +162,17 @@ class CourierEditForm(BootstrapMixin, forms.ModelForm):
         user.email = self.cleaned_data['email']
         user.save()
         return profile
+
+
+class ReviewForm(BootstrapMixin, forms.ModelForm):
+    rating = forms.TypedChoiceField(
+        label="Оценка курьера",
+        choices=[(i, f"{i} из 5") for i in range(5, 0, -1)],
+        coerce=int,
+    )
+
+    class Meta:
+        model = Review
+        fields = ('rating', 'text')
+        labels = {'text': 'Отзыв (необязательно)'}
+        widgets = {'text': forms.Textarea(attrs={'rows': 3})}

@@ -1,6 +1,6 @@
 {% extends 'delivery/layout.html' %}
 {% block body %}
-<div class="container">
+<div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="mb-0">Мои заявки</h2>
         <a href="{% url 'order_create' %}" class="btn btn-primary">
@@ -8,14 +8,40 @@
         </a>
     </div>
 
-    <div class="mb-3 d-flex flex-wrap gap-2">
-        <a href="{% url 'client_home' %}"
-           class="btn btn-sm {% if not current_status %}btn-primary{% else %}btn-outline-primary{% endif %}">Все</a>
-        {% for value, label in statuses %}
-            <a href="?status={{ value }}"
-               class="btn btn-sm {% if current_status == value %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ label }}</a>
-        {% endfor %}
-    </div>
+    <form method="get" class="row g-2 mb-3 align-items-end">
+        <div class="col-auto">
+            <label class="form-label small mb-1">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Любой</option>
+                {% for value, label in statuses %}
+                    <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-1">Курьер</label>
+            <select name="courier" class="form-select">
+                <option value="">Любой</option>
+                {% for courier in couriers %}
+                    <option value="{{ courier.pk }}" {% if courier.pk|stringformat:"s" == current_courier %}selected{% endif %}>
+                        {{ courier.user.get_full_name|default:courier.user.username }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-1">Создана с</label>
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-1">по</label>
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Применить</button>
+            <a href="{% url 'client_home' %}" class="btn btn-outline-secondary">Сбросить</a>
+        </div>
+    </form>
 
     <table class="table table-hover align-middle">
         <thead>
@@ -27,6 +53,7 @@
                 <th>Курьер</th>
                 <th>Стоимость</th>
                 <th>Создана</th>
+                <th>Оценка</th>
             </tr>
         </thead>
         <tbody>
@@ -39,9 +66,16 @@
                     <td>{{ order.courier|default:"не назначен" }}</td>
                     <td>{{ order.price }} руб.</td>
                     <td>{{ order.created_at|date:"d.m.Y H:i" }}</td>
+                    <td>
+                        {% if order.review %}
+                            <i class="bi bi-star-fill text-warning"></i> {{ order.review.rating }}/5
+                        {% elif order.status == 'delivered' %}
+                            <a href="{% url 'order_review' order.pk %}">Оценить</a>
+                        {% else %}—{% endif %}
+                    </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="7" class="text-center text-muted">Заявок пока нет.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted">Заявок не найдено.</td></tr>
             {% endfor %}
         </tbody>
     </table>

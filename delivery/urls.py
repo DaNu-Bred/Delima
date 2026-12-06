@@ -19,6 +19,7 @@ urlpatterns = [
     path('client/orders/new/', views.order_create, name='order_create'),
     path('client/orders/<int:pk>/', views.order_detail, name='order_detail'),
     path('client/orders/<int:pk>/cancel/', views.order_cancel, name='order_cancel'),
+    path('client/orders/<int:pk>/review/', views.order_review, name='order_review'),
 
     # курьер
     path('courier/', views.courier_home, name='courier_home'),

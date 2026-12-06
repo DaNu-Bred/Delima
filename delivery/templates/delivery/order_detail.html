@@ -1,6 +1,6 @@
 {% extends 'delivery/layout.html' %}
 {% block body %}
-<div class="container" style="max-width: 700px;">
+<div class="container-fluid" style="max-width: 700px;">
     <h2 class="mb-3">Заявка №{{ order.pk }} {% include 'delivery/_status_badge.html' %}</h2>
 
     <dl class="row">
@@ -23,13 +23,29 @@
         <dd class="col-sm-8">{{ order.comment|default:"—" }}</dd>
 
         <dt class="col-sm-4">Курьер</dt>
-        <dd class="col-sm-8">{{ order.courier|default:"ещё не назначен" }}</dd>
+        <dd class="col-sm-8">
+            {% if order.courier %}
+                {{ order.courier }}
+                ({{ order.courier.transport }}{% if order.courier.company %}, {{ order.courier.company }}{% endif %}),
+                рейтинг: {{ order.courier.rating|default:"пока нет оценок" }}
+            {% else %}
+                ещё не назначен
+            {% endif %}
+        </dd>
 
         <dt class="col-sm-4">Стоимость</dt>
         <dd class="col-sm-8">{{ order.price }} руб.</dd>
 
         <dt class="col-sm-4">Создана</dt>
         <dd class="col-sm-8">{{ order.created_at|date:"d.m.Y H:i" }}</dd>
+
+        {% if order.review %}
+            <dt class="col-sm-4">Ваша оценка</dt>
+            <dd class="col-sm-8">
+                <i class="bi bi-star-fill text-warning"></i> {{ order.review.rating }}/5
+                {% if order.review.text %}<br>{{ order.review.text }}{% endif %}
+            </dd>
+        {% endif %}
     </dl>
 
     <a href="{% url 'client_home' %}" class="btn btn-outline-secondary">К списку</a>
@@ -40,6 +56,12 @@
             {% csrf_token %}
             <button type="submit" class="btn btn-danger">Отменить заявку</button>
         </form>
+    {% endif %}
+
+    {% if order.can_be_reviewed %}
+        <a href="{% url 'order_review' order.pk %}" class="btn btn-warning">
+            <i class="bi bi-star"></i> Оценить курьера
+        </a>
     {% endif %}
 </div>
 {% endblock %}

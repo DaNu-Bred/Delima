@@ -3,10 +3,11 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count, F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from .forms import (CompanyProfileForm, CourierCreateForm, CourierEditForm, OrderForm,
-                    RegistrationForm)
+                    RegistrationForm, ReviewForm)
 from .models import CompanyProfile, CourierProfile, Order, Product, Review, Transport, User
 from .permissions import role_required
 
@@ -48,14 +49,34 @@ def dashboard(request):
 @role_required(User.Role.CLIENT)
 def client_home(request):
     orders = (Order.objects.filter(client=request.user)
-              .select_related('product', 'courier__user'))
+              .select_related('product', 'courier__user', 'review'))
+
     status = request.GET.get('status', '')
     if status in Order.Status.values:
         orders = orders.filter(status=status)
+
+    courier_id = request.GET.get('courier', '')
+    if courier_id.isdigit():
+        orders = orders.filter(courier_id=courier_id)
+
+    date_from = request.GET.get('date_from', '')
+    date_to = request.GET.get('date_to', '')
+    if parse_date(date_from):
+        orders = orders.filter(created_at__date__gte=parse_date(date_from))
+    if parse_date(date_to):
+        orders = orders.filter(created_at__date__lte=parse_date(date_to))
+
+    couriers = (CourierProfile.objects.filter(orders__client=request.user)
+                .distinct().select_related('user'))
+
     return render(request, 'delivery/client_orders.html', {
         'orders': orders,
         'statuses': Order.Status.choices,
+        'couriers': couriers,
         'current_status': status,
+        'current_courier': courier_id,
+        'date_from': date_from,
+        'date_to': date_to,
     })
 
 
@@ -90,6 +111,26 @@ def order_cancel(request, pk):
     except ValueError as error:
         messages.error(request, str(error))
     return redirect('order_detail', pk=order.pk)
+
+
+@role_required(User.Role.CLIENT)
+def order_review(request, pk):
+    order = get_object_or_404(Order, pk=pk, client=request.user)
+    if not order.can_be_reviewed:
+        messages.error(request, 'Оценить можно только доставленную заявку, и только один раз.')
+        return redirect('order_detail', pk=order.pk)
+
+    if request.method == 'POST':
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            review = form.save(commit=False)
+            review.order = order
+            review.save()
+            messages.success(request, 'Спасибо за оценку!')
+            return redirect('order_detail', pk=order.pk)
+    else:
+        form = ReviewForm()
+    return render(request, 'delivery/review_form.html', {'form': form, 'order': order})
 
 
 # ---------- курьер ----------
@@ -231,8 +272,6 @@ def company_profile(request):
 
 @role_required(User.Role.COMPANY)
 def company_couriers(request):
-    from .models import Transport  # нужен для списка фильтра
-
     company = get_company(request)
     active_statuses = [Order.Status.ACCEPTED, Order.Status.IN_TRANSIT]
     couriers = (company.couriers.select_related('user', 'transport')
